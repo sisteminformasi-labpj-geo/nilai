@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Peer Ranking Praktikum Geospatial Artificial Intelligence 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #0b0b0f;
+    --muted: #6e6e73;
+    --faint: #a1a1a6;
+    --line: #ececf0;
+    --fill: #f5f5f7;
+    --accent: #0071e3;
+    --danger: #c9342b;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 1rem/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+  }
+  .wrap { max-width: 32rem; margin: 0 auto; padding: 3.5rem 1.25rem 4rem; }
+  .hidden { display: none !important; }
+  .reveal { animation: rise .28s var(--ease-out) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+  /* Header */
+  .eyebrow { margin: 0 0 .75rem; font-size: .8125rem; font-weight: 600; color: var(--muted); letter-spacing: .01em; }
+  h1 { margin: 0; font-size: clamp(1.625rem, 6vw, 2.125rem); line-height: 1.15; letter-spacing: -.025em; font-weight: 700; }
+  .lead { margin: 1rem 0 0; color: var(--muted); font-size: 1rem; line-height: 1.55; }
+  header { margin-bottom: 2.5rem; }
+
+  /* Fields */
+  .fields { display: grid; gap: 1rem; }
+  label span { display: block; margin: 0 0 .375rem; font-size: .8125rem; font-weight: 600; color: var(--ink); }
+  select {
+    width: 100%; height: 3.25rem; padding: 0 2.5rem 0 1rem; border: 1px solid transparent; border-radius: 14px;
+    background: var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 1rem center;
+    color: var(--ink); font: inherit; font-size: 16px; appearance: none; -webkit-appearance: none; outline: none;
+    transition: background-color .15s ease, border-color .15s ease, opacity .15s ease;
+  }
+  select:disabled { opacity: .45; }
+  select:focus-visible { background-color: #fff; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(0,113,227,.12); }
+  .hint { margin: 1rem 0 0; font-size: .8125rem; color: var(--muted); }
+
+  /* Ranking */
+  .section { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  h2 { margin: 0; font-size: 1.375rem; letter-spacing: -.02em; line-height: 1.2; font-weight: 700; }
+  .count { font-size: .8125rem; color: var(--muted); white-space: nowrap; }
+  .sub { margin: .375rem 0 0; font-size: .8125rem; color: var(--muted); }
+  .end-label { margin: 1.5rem 0 .5rem; display: flex; align-items: center; gap: .5rem; font-size: .75rem; font-weight: 600; color: var(--faint); letter-spacing: .02em; }
+  .end-label.bottom { margin: .5rem 0 0; }
+  .list { display: grid; gap: .5rem; margin: 0; padding: 0; }
+  .row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .625rem .875rem .75rem .375rem;
+    background: #fff; border: 1px solid var(--line); border-radius: 16px;
+    transition: box-shadow .2s var(--ease-out), border-color .2s var(--ease-out);
+  }
+  .grip { flex: none; display: grid; place-items: center; width: 1.75rem; height: 2.5rem; color: var(--faint); cursor: grab; touch-action: none; border-radius: 10px; }
+  .grip:active { cursor: grabbing; color: var(--ink); }
+  .rank { flex: none; width: 2rem; font-size: 1.125rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-align: center; color: var(--ink); }
+  .who { flex: 1; min-width: 0; }
+  .who h3 { margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .who p { margin: .125rem 0 0; font-size: .75rem; color: var(--muted); }
+  .ctrl { flex: none; display: flex; gap: .25rem; }
+  .ctrl button {
+    display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%;
+    background: var(--fill); color: var(--ink); cursor: pointer;
+    transition: transform .12s ease-out, background-color .15s ease, opacity .15s ease;
+  }
+  .ctrl button:active:not(:disabled) { transform: scale(.92); }
+  .ctrl button:disabled { opacity: .3; cursor: default; }
+  .row-chosen { box-shadow: 0 14px 36px rgba(0,0,0,.12); border-color: #dcdce2; }
+  .row-ghost { opacity: .35; }
+  .row.need { border-color: var(--danger); }
+
+  /* Rating slider */
+  .rate { flex: 0 0 100%; padding: .25rem 0 0 .5rem; --p: 50%; }
+  .rate-top { display: flex; align-items: baseline; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+  .rate-val { font-size: 1.125rem; font-weight: 700; letter-spacing: -.02em; color: var(--faint); font-variant-numeric: tabular-nums; transition: color .15s ease; }
+  .rate.set .rate-val { color: var(--ink); }
+  .rate-input {
+    --fillc: var(--line); -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 1.75rem; margin: .125rem 0 0;
+    background: transparent; cursor: pointer; outline: none;
+  }
+  .rate.set .rate-input { --fillc: var(--ink); }
+  .rate-input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--fillc) var(--p), var(--line) var(--p)); }
+  .rate-input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+  .rate-input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--fillc); }
+  .rate-input::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -10px; border-radius: 50%; background: #fff;
+    border: 1px solid #d8d8de; box-shadow: 0 2px 8px rgba(0,0,0,.18); transition: transform .12s ease-out;
+  }
+  .rate-input::-moz-range-thumb { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; border: 1px solid #d8d8de; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .rate-input:active::-webkit-slider-thumb { transform: scale(1.1); }
+  .rate-input:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ticks { display: flex; justify-content: space-between; padding: 0 .5rem; font-size: .6875rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .result em { margin-left: auto; font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Buttons */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; height: 3.5rem; margin-top: 2rem;
+    border: 0; border-radius: 16px; background: var(--ink); color: #fff; font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
+    transition: transform .12s ease-out, background-color .15s ease, opacity .15s ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(.98); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.ghost { background: var(--fill); color: var(--ink); margin-top: 0; height: 3rem; }
+  .fine { margin: .875rem 0 0; text-align: center; font-size: .75rem; color: var(--muted); }
+  button:focus-visible, .grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Status */
+  .center { text-align: center; padding: 3rem 0; color: var(--muted); font-size: .9375rem; }
+  .spinner { display: inline-block; width: 1.25rem; height: 1.25rem; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -.2rem; }
+  .btn .spinner { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error { margin-top: 1.25rem; padding: .875rem 1rem; border-radius: 14px; background: #fff4f3; color: var(--danger); font-size: .875rem; line-height: 1.5; }
+
+  /* Success */
+  .success { text-align: center; padding-top: 1.5rem; }
+  .check { width: 4rem; height: 4rem; margin: 0 auto 1.5rem; }
+  .check circle { fill: var(--ink); }
+  .check path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .4s .15s var(--ease-out) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .success h2 { font-size: 1.75rem; }
+  .success .lead { margin-top: .5rem; }
+  .result { margin: 2rem 0 0; padding: 0; list-style: none; text-align: left; border-top: 1px solid var(--line); }
+  .result li { display: flex; gap: 1rem; padding: .875rem 0; border-bottom: 1px solid var(--line); font-size: .9375rem; }
+  .result b { width: 1.75rem; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+
+  /* Confirm dialog */
+  dialog {
+    width: min(26rem, calc(100% - 2.5rem)); max-height: calc(100% - 3rem); padding: 1.5rem; border: 1px solid var(--line); border-radius: 24px;
+    background: #fff; color: var(--ink); box-shadow: 0 30px 80px rgba(0,0,0,.16); overflow: auto;
+    opacity: 0; transform: translateY(8px) scale(.97);
+    transition: opacity .2s var(--ease-out), transform .2s var(--ease-out), overlay .2s allow-discrete, display .2s allow-discrete;
+  }
+  dialog[open] { opacity: 1; transform: none; }
+  @starting-style { dialog[open] { opacity: 0; transform: translateY(8px) scale(.97); } }
+  dialog::backdrop { background: rgba(255,255,255,.65); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transition: opacity .2s ease-out, overlay .2s allow-discrete, display .2s allow-discrete; }
+  dialog[open]::backdrop { opacity: 1; }
+  @starting-style { dialog[open]::backdrop { opacity: 0; } }
+  dialog h2 { font-size: 1.25rem; }
+  dialog .sub { margin-bottom: 1rem; }
+  dialog .result { margin: 0; }
+  .dlg-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; margin-top: 1.5rem; }
+  .dlg-actions .btn { margin-top: 0; height: 3rem; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) { background: #2a2a31; }
+    .btn.ghost:hover { background: #ebebef; }
+    .ctrl button:hover:not(:disabled) { background: #ebebef; }
+    .grip:hover { color: var(--ink); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rate-input:active::-webkit-slider-thumb { transform: none; }
+    .reveal { animation: fade .2s ease both; }
+    @keyframes fade { from { opacity: 0; } }
+    dialog { transform: none; transition: opacity .15s ease; }
+    @starting-style { dialog[open] { transform: none; } }
+    .btn:active:not(:disabled), .ctrl button:active:not(:disabled) { transform: none; }
+    .check path { animation: none; stroke-dashoffset: 0; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    dialog::backdrop { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Peer Ranking Praktikum Geospatial Artificial Intelligence 2026</h1>
+  </header>
+
+  <section id="loadingPanel" class="center"><span class="spinner"></span><p style="margin:.75rem 0 0">Memuat data…</p></section>
+
+  <section id="appPanel" class="hidden reveal">
+    <div class="fields">
+      <label><span>Kelas</span>
+        <select id="kelasSelect"><option value="">Pilih kelas</option></select></label>
+      <label><span>Kelompok Baru</span>
+        <select id="groupSelect" disabled><option value="">Pilih kelompok</option></select></label>
+      <label><span>Nama saya</span>
+        <select id="evaluatorSelect" disabled><option value="">Pilih nama</option></select></label>
+    </div>
+    <p id="identityHint" class="hint">Pilih kelas, kelompok, dan namamu untuk memuat anggota tim.</p>
+
+    <div id="rankingSection" class="section hidden reveal">
+      <div class="section-head">
+        <h2>Urutan kontribusi</h2>
+        <span class="count"><span id="ratedCount">0</span>/<span id="memberCount">0</span> dinilai</span>
+      </div>
+      <p id="teamInfo" class="sub"></p>
+      <p class="sub">Tahan ikon titik lalu geser kartu untuk mengubah urutan, atau gunakan tombol panah. Geser slider untuk memberi nilai dari 1 (sangat rendah) sampai 5 (sangat tinggi).</p>
+
+      <p class="end-label">▲ PALING BERKONTRIBUSI</p>
+      <div id="membersList" class="list"></div>
+      <p class="end-label bottom">▼ PALING SEDIKIT</p>
+
+      <button id="submitBtn" class="btn" type="button"><span id="submitLabel">Kirim urutan</span></button>
+      <p class="fine">Pengiriman hanya bisa dilakukan satu kali.</p>
+    </div>
+  </section>
+
+  <section id="successPanel" class="hidden success reveal">
+    <svg class="check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32"/><path d="M19 33l9 9 17-19"/></svg>
+    <h2>Terkirim</h2>
+    <p id="successMessage" class="lead">Urutanmu sudah tersimpan.</p>
+    <ol id="successList" class="result"></ol>
+    <p class="fine" style="margin-top:2rem">Terima kasih sudah mengisi.</p>
+  </section>
+
+  <section id="errorPanel" class="error hidden" role="alert"></section>
+</main>
+
+<dialog id="confirmDlg" aria-labelledby="dlgTitle">
+  <h2 id="dlgTitle">Kirim urutan ini?</h2>
+  <p class="sub">#1 adalah yang paling berkontribusi. Setelah dikirim, urutan dan nilai tidak bisa diubah.</p>
+  <ol id="dlgList" class="result"></ol>
+  <div class="dlg-actions">
+    <button type="button" class="btn ghost" id="dlgCancel">Periksa lagi</button>
+    <button type="button" class="btn" id="dlgOk">Kirim</button>
+  </div>
+</dialog>
+
+<script>
+  // Ganti dengan URL Web App GAS yang berakhiran /exec.
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbxQtyIxXl4WjjZsM01K6gZmuTdTat5enIvArgNw8PLhyKaaH4zumjfrEVFQHJHeEPjb/exec";
+
+  // Label tampilan kelas (nilai yang dikirim ke Sheets tetap angka 1-5).
+  const KELAS_LABEL = {
+    1: "Senin, 07.15 WIB",
+    2: "Senin, 09.15 WIB",
+    3: "Senin, 11.15 WIB",
+    4: "Selasa, 09.15 WIB",
+    5: "Kamis, 09.15 WIB"
+  };
+  const kelasLabel = v => KELAS_LABEL[v] || `Kelas ${v}`;
+
+  const state = { people: [], evaluator: null, team: [], sortable: null, busy: false };
+  const $ = id => document.getElementById(id);
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const ICON = {
+    up: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>',
+    down: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+    grip: '<svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor"><circle cx="4" cy="4" r="1.6"/><circle cx="10" cy="4" r="1.6"/><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="4" cy="16" r="1.6"/><circle cx="10" cy="16" r="1.6"/></svg>'
+  };
+
+  document.addEventListener("DOMContentLoaded", init);
+
+  async function init() {
+    if (GAS_URL.includes("GANTI_DENGAN")) {
+      $("loadingPanel").classList.add("hidden");
+      showError("URL Web App belum diatur. Isi variabel GAS_URL pada index.html.");
+      return;
+    }
+    try {
+      const response = await fetch(`${GAS_URL}?action=getData`);
+      const result = await response.json();
+      if (!result.success) throw new Error(result.message || "Gagal memuat data.");
+      state.people = result.data || [];
+      if (!state.people.length) throw new Error("DataPraktikan belum memiliki data.");
+      fillSelect("kelasSelect", unique(state.people.map(p => p.kelas)).map(v => [v, kelasLabel(v)]), "Pilih kelas");
+      $("loadingPanel").classList.add("hidden");
+      $("appPanel").classList.remove("hidden");
+      bindEvents();
+    } catch (err) {
+      $("loadingPanel").classList.add("hidden");
+      showError("Gagal memuat data praktikan: " + err.message + " Pastikan URL Web App benar dan akses deployment adalah Anyone.");
+    }
+  }
+
+  function bindEvents() {
+    $("kelasSelect").addEventListener("change", onClassChange);
+    $("groupSelect").addEventListener("change", onGroupChange);
+    $("evaluatorSelect").addEventListener("change", onEvaluatorChange);
+    $("submitBtn").addEventListener("click", submitRanking);
+  }
+
+  function unique(values) { return [...new Set(values)].sort((a, b) => Number(a) - Number(b)); }
+
+  function fillSelect(id, items, placeholder) {
+    $(id).innerHTML = `<option value="">${placeholder}</option>` +
+      items.map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join("");
+  }
+
+  function onClassChange() {
+    resetRanking();
+    const kelas = $("kelasSelect").value;
+    const groups = unique(state.people.filter(p => String(p.kelas) === kelas).map(p => p.kelompokBaru));
+    fillSelect("groupSelect", groups.map(g => [g, `Kelompok ${g}`]), "Pilih kelompok");
+    $("groupSelect").disabled = !kelas;
+    fillSelect("evaluatorSelect", [], "Pilih nama");
+    $("evaluatorSelect").disabled = true;
+  }
+
+  function onGroupChange() {
+    resetRanking();
+    const kelas = $("kelasSelect").value;
+    const group = $("groupSelect").value;
+    const members = state.people.filter(p => String(p.kelas) === kelas && String(p.kelompokBaru) === group);
+    fillSelect("evaluatorSelect", members.map(p => [p.nama, `${p.nama} · Asal ${p.kelompokAsal} / No. ${p.no}`]), "Pilih nama");
+    $("evaluatorSelect").disabled = !group;
+  }
+
+  async function onEvaluatorChange() {
+    resetRanking();
+    const kelas = $("kelasSelect").value;
+    const group = $("groupSelect").value;
+    const name = $("evaluatorSelect").value;
+    if (!name) return;
+
+    state.evaluator = state.people.find(p =>
+      String(p.kelas) === kelas && String(p.kelompokBaru) === group && p.nama === name
+    );
+    if (!state.evaluator) return;
+
+    $("identityHint").textContent = `Penilai: ${name} · Kelompok Asal ${state.evaluator.kelompokAsal}`;
+    $("teamInfo").textContent = `${kelasLabel(kelas)} · Kelompok ${group}`;
+    $("rankingSection").classList.remove("hidden");
+    $("membersList").innerHTML = `<div class="center"><span class="spinner"></span><p style="margin:.75rem 0 0">Memeriksa status pengiriman…</p></div>`;
+
+    try {
+      const checkUrl = `${GAS_URL}?action=check&kelompokBaru=${encodeURIComponent(group)}&nama=${encodeURIComponent(name)}`;
+      const response = await fetch(checkUrl);
+      const result = await response.json();
+      if (!result.success) throw new Error(result.message || "Tidak dapat memeriksa status.");
+      if (result.submitted) {
+        $("rankingSection").classList.add("hidden");
+        showError("Nama ini sudah pernah mengirim urutan peringkat untuk kelompok tersebut. Pengiriman kedua tidak diperbolehkan.");
+        return;
+      }
+    } catch (err) {
+      $("rankingSection").classList.add("hidden");
+      showError("Gagal memeriksa status pengiriman: " + err.message + ". Coba muat ulang halaman.");
+      return;
+    }
+
+    // Kelompok Baru adalah kunci komposisi tim; target difilter berdasarkan Kelompok Baru.
+    state.team = state.people.filter(p =>
+      String(p.kelompokBaru) === group && p.nama !== state.evaluator.nama
+    );
+    if (!state.team.length) {
+      $("rankingSection").classList.add("hidden");
+      showError("Tidak ditemukan anggota lain dalam kelompok ini.");
+      return;
+    }
+    renderTeam();
+    hideError();
+  }
+
+  function renderTeam() {
+    $("memberCount").textContent = state.team.length;
+    $("membersList").innerHTML = state.team.map(p => `
+      <article class="row" data-name="${escapeHtml(p.nama)}">
+        <div class="grip" aria-label="Geser untuk mengurutkan">${ICON.grip}</div>
+        <div class="rank">1</div>
+        <div class="who">
+          <h3>${escapeHtml(p.nama)}</h3>
+          <p>Asal ${escapeHtml(p.kelompokAsal)} · No. ${escapeHtml(p.no)}</p>
+        </div>
+        <div class="ctrl">
+          <button type="button" class="up-btn" aria-label="Naikkan peringkat">${ICON.up}</button>
+          <button type="button" class="down-btn" aria-label="Turunkan peringkat">${ICON.down}</button>
+        </div>
+        <div class="rate">
+          <div class="rate-top"><span>Nilai</span><output class="rate-val">–</output></div>
+          <input type="range" class="rate-input" min="1" max="5" step="1" value="3" aria-label="Nilai untuk ${escapeHtml(p.nama)}">
+          <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+        </div>
+      </article>`).join("");
+
+    const list = $("membersList");
+    list.querySelectorAll(".up-btn").forEach(b => b.addEventListener("click", () => moveCard(b.closest(".row"), -1)));
+    list.querySelectorAll(".down-btn").forEach(b => b.addEventListener("click", () => moveCard(b.closest(".row"), 1)));
+
+    list.querySelectorAll(".rate-input").forEach(inp => {
+      const mark = () => setRate(inp);
+      inp.addEventListener("pointerdown", mark);
+      inp.addEventListener("input", mark);
+      inp.addEventListener("keydown", mark);
+    });
+
+    if (state.sortable) state.sortable.destroy();
+    state.sortable = Sortable.create(list, {
+      animation: reduceMotion() ? 0 : 200,
+      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+      handle: ".grip",
+      ghostClass: "row-ghost",
+      chosenClass: "row-chosen",
+      delay: 120,
+      delayOnTouchOnly: true,
+      touchStartThreshold: 4,
+      onEnd: refreshRanks
+    });
+    refreshRanks();
+    updateRated();
+  }
+
+  function setRate(inp) {
+    const rate = inp.closest(".rate");
+    rate.classList.add("set");
+    rate.style.setProperty("--p", ((inp.value - 1) / 4 * 100) + "%");
+    rate.querySelector(".rate-val").textContent = inp.value;
+    inp.closest(".row").classList.remove("need");
+    updateRated();
+  }
+
+  function updateRated() {
+    $("ratedCount").textContent = $("membersList").querySelectorAll(".rate.set").length;
+  }
+
+  // FLIP: kartu meluncur dari posisi tampilnya saat ini, jadi klik beruntun tetap mulus.
+  function moveCard(card, direction) {
+    const list = $("membersList");
+    const cards = [...list.children];
+    const index = cards.indexOf(card);
+    const target = index + direction;
+    if (target < 0 || target >= cards.length) return;
+
+    const first = new Map(cards.map(c => [c, c.getBoundingClientRect().top]));
+    if (direction < 0) list.insertBefore(card, cards[target]);
+    else list.insertBefore(cards[target], card);
+    refreshRanks();
+
+    if (reduceMotion()) return;
+    cards.forEach(c => {
+      const delta = first.get(c) - c.getBoundingClientRect().top;
+      if (delta) c.animate(
+        [{ transform: `translateY(${delta}px)` }, { transform: "none" }],
+        { duration: 220, easing: "cubic-bezier(0.77, 0, 0.175, 1)" }
+      );
+    });
+  }
+
+  function refreshRanks() {
+    const cards = [...$("membersList").querySelectorAll(".row")];
+    cards.forEach((card, i) => {
+      card.querySelector(".rank").textContent = i + 1;
+      card.querySelector(".up-btn").disabled = i === 0;
+      card.querySelector(".down-btn").disabled = i === cards.length - 1;
+    });
+  }
+
+  function currentRanking() {
+    return [...$("membersList").querySelectorAll(".row")].map(card => ({
+      nama: card.dataset.name,
+      nilai: card.querySelector(".rate").classList.contains("set") ? Number(card.querySelector(".rate-input").value) : null
+    }));
+  }
+
+  function rankItems(ranking) {
+    return ranking.map((r, i) => `<li><b>${i + 1}</b><span>${escapeHtml(r.nama)}</span><em>${r.nilai}/5</em></li>`).join("");
+  }
+
+  function askConfirm(ranking) {
+    return new Promise(resolve => {
+      const dlg = $("confirmDlg");
+      $("dlgList").innerHTML = rankItems(ranking);
+      const done = value => { dlg.close(); resolve(value); };
+      $("dlgOk").onclick = () => done(true);
+      $("dlgCancel").onclick = () => done(false);
+      dlg.oncancel = () => resolve(false);
+      dlg.showModal();
+    });
+  }
+
+  async function submitRanking() {
+    if (state.busy || !state.evaluator) return;
+    const ranking = currentRanking();
+    if (ranking.length !== state.team.length || ranking.some(x => !x.nama)) {
+      showError("Daftar peringkat belum lengkap.");
+      return;
+    }
+    const missing = ranking.filter(r => r.nilai === null).length;
+    if (missing) {
+      const row = [...$("membersList").querySelectorAll(".row")].find(c => !c.querySelector(".rate").classList.contains("set"));
+      $("membersList").querySelectorAll(".row").forEach(c => { if (!c.querySelector(".rate").classList.contains("set")) c.classList.add("need"); });
+      showError(`Masih ada ${missing} rekan yang belum diberi nilai. Geser slider pada kartu yang bertanda merah.`);
+      row.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" });
+      return;
+    }
+    if (!(await askConfirm(ranking))) return;
+
+    state.busy = true;
+    $("submitBtn").disabled = true;
+    $("submitLabel").innerHTML = '<span class="spinner"></span><span>Mengirim…</span>';
+    hideError();
+
+    try {
+      const payload = {
+        evaluator: {
+          kelas: state.evaluator.kelas,
+          kelompokBaru: state.evaluator.kelompokBaru,
+          nama: state.evaluator.nama
+        },
+        ranking: ranking,
+        catatan: ""
+      };
+      const response = await fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (!result.success) throw new Error(result.message || "Gagal menyimpan ranking.");
+
+      $("appPanel").classList.add("hidden");
+      $("successMessage").textContent = `Urutan ${state.evaluator.nama} sudah tersimpan (${result.saved} anggota).`;
+      $("successList").innerHTML = rankItems(ranking);
+      $("successPanel").classList.remove("hidden");
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      state.busy = false;
+      $("submitBtn").disabled = false;
+      $("submitLabel").textContent = "Kirim urutan";
+      showError("Urutan belum dapat dikonfirmasi tersimpan: " + err.message + ". Periksa koneksi dan status HasilRanking sebelum mencoba kembali.");
+    }
+  }
+
+  function resetRanking() {
+    if (state.sortable) { state.sortable.destroy(); state.sortable = null; }
+    state.evaluator = null;
+    state.team = [];
+    $("rankingSection").classList.add("hidden");
+    $("membersList").innerHTML = "";
+    $("identityHint").textContent = "Pilih kelas, kelompok, dan namamu untuk memuat anggota tim.";
+    hideError();
+  }
+
+  function showError(message) {
+    $("errorPanel").textContent = message;
+    $("errorPanel").classList.remove("hidden");
+  }
+  function hideError() { $("errorPanel").classList.add("hidden"); }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+</script>
+</body>
+</html>
